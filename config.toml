@@ -1,0 +1,42 @@
+# Package metadata, compression, and versioning settings for repacked .deb builds.
+[package]
+name = "ca-certificates"
+maintainer = "amaxcz <amaxcz@users.noreply.github.com>"
+version_suffix = "amaxcz"
+# Append UTC build timestamp (.YYYYMMDD.HHMM) so rebuilds sort strictly newer in dpkg
+# without colliding with prior packages or causing apt hash-mismatch errors.
+append_timestamp = true
+section = "misc"
+priority = "optional"
+# LZMA preset (0..9) for data.tar.xz.
+xz_preset = 6
+
+# Upstream Ubuntu Release signature verification via gpgv.
+[security]
+# "auto" (verify if gpgv + keyring exist), "require" (fail if unavailable), or "off".
+verify_upstream_sig = "auto"
+ubuntu_keyring = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+
+# Classic APT repository settings published to GitHub Pages (gh-pages branch).
+[apt]
+suite = "legacy"
+component = "main"
+architectures = ["all", "amd64", "i386", "armhf", "arm64"]
+origin = "ca-certificates-legacy-backports"
+label = "CA Certificates Legacy Backports"
+description = "Current Ubuntu ca-certificates repackaged with control.tar.gz, data.tar.xz, and OpenSSL 1.0.x compatibility for legacy Debian/Ubuntu."
+base_url = "http://ca-certificates-legacy-backports.dont-stop-me-now.com"
+homepage = "https://github.com/amaxcz/ca-certificates-legacy-backports"
+portal_url = "https://dont-stop-me-now.com/"
+author = "Aleksey Maximov"
+author_url = "https://github.com/amaxcz"
+keep_versions = 1
+
+# Upstream Ubuntu pockets checked in order; highest upstream version wins.
+[upstream]
+mirror = "http://archive.ubuntu.com/ubuntu"
+security_mirror = "http://security.ubuntu.com/ubuntu"
+suites = ["resolute", "resolute-updates", "resolute-security"]
+component = "main"
+arch = "amd64"
+package = "ca-certificates"

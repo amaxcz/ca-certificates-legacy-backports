@@ -1,0 +1,212 @@
+name: Build & Publish APT Repository
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Check daily for new Ubuntu ca-certificates updates at 06:15 UTC.
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Force rebuild ca-certificates even if live APT already has the latest upstream version"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: apt-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  build:
+    needs: [test]
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      apt_suite: ${{ steps.cfg.outputs.apt_suite }}
+      apt_base_url: ${{ steps.cfg.outputs.apt_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Ensure Ubuntu keyring, dash, and devscripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gpgv ubuntu-keyring dash devscripts
+
+      - id: cfg
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import tomllib
+          cfg = tomllib.load(open("config.toml", "rb"))
+          base = cfg["apt"]["base_url"].rstrip("/")
+          https_base = "https://" + base.removeprefix("http://").removeprefix("https://")
+          print("apt_suite=" + cfg["apt"]["suite"])
+          print("apt_base_url=" + base)
+          print("apt_https_url=" + https_base)
+          EOF
+
+      - name: Repack ca-certificates
+        run: |
+          python repack.py \
+            --output-dir dist \
+            --verify-upstream-sig require \
+            --check-apt-url "${{ steps.cfg.outputs.apt_https_url }}/dists/${{ steps.cfg.outputs.apt_suite }}/main/binary-all/Packages.gz" \
+            ${{ inputs.force_rebuild && '--force' || '' }}
+
+      - name: Verify built .deb package with dpkg-deb and dash/checkbashisms
+        run: |
+          shopt -s nullglob
+          debs=(dist/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "No .deb packages built; skipping verification."
+            exit 0
+          fi
+          for deb in "${debs[@]}"; do
+            echo "=== Inspecting $deb ==="
+            dpkg-deb -I "$deb"
+            tmpdir=$(mktemp -d)
+            dpkg-deb -c "$deb" | head -n 30
+            dpkg-deb -e "$deb" "$tmpdir"
+            for script in "$tmpdir/preinst" "$tmpdir/postinst" "$tmpdir/prerm" "$tmpdir/postrm" "$tmpdir/config"; do
+              if [ -f "$script" ]; then
+                dash -n "$script"
+                checkbashisms "$script" || true
+              fi
+            done
+            rm -rf "$tmpdir"
+          done
+
+      - name: Upload built .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debs-ca-certificates
+          path: dist/*.deb
+          if-no-files-found: ignore
+          retention-days: 1
+
+  publish:
+    needs: [build]
+    if: always() && !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.build.result == 'success'
+    permissions:
+      contents: write
+      actions: write
+      deployments: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Download newly built .deb artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: debs-ca-certificates
+          path: new_debs
+
+      - name: Rebuild APT repository and publish to gh-pages
+        env:
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          mkdir -p new_debs
+          has_new=$(find new_debs -name '*.deb' 2>/dev/null | head -n 1 || true)
+          if [ -z "$has_new" ] && [ "$FORCE_REBUILD" != "true" ]; then
+            echo "No new ca-certificates package built; skipping gh-pages publish."
+            exit 0
+          fi
+
+          mkdir -p old_pages
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages --depth=1
+            git archive FETCH_HEAD | tar -x -C old_pages
+          fi
+
+          : "${GPG_PRIVATE_KEY:?GPG_PRIVATE_KEY secret is required to publish official repository}"
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          key_id=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')
+
+          python apt_repo.py \
+            --config config.toml \
+            --input-dir new_debs \
+            --input-dir old_pages/pool \
+            --output-dir gh_pages_out \
+            --base-url "${{ needs.build.outputs.apt_base_url }}" \
+            --gpg-key-id "$key_id" \
+            --gpg-passphrase-env GPG_PASSPHRASE
+
+          apt_host=$(printf '%s\n' "${{ needs.build.outputs.apt_base_url }}" | sed -E 's#^https?://([^/:]+).*#\1#')
+          case "$apt_host" in
+            ""|*.github.io) ;;
+            *) printf '%s\n' "$apt_host" > gh_pages_out/CNAME ;;
+          esac
+
+          cd gh_pages_out
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update APT repository ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin gh-pages
+
+      - name: Smoke-check published endpoints
+        if: success()
+        run: |
+          base="${{ needs.build.outputs.apt_base_url }}"
+          https_base="https://${base#http://}"
+          https_base="${https_base#https://}"
+          https_base="https://$https_base"
+          for path in "/dists/${{ needs.build.outputs.apt_suite }}/InRelease" "/releases.json" "/"; do
+            ok=0
+            for attempt in 1 2 3; do
+              if curl -fsSI --max-time 15 "${https_base}${path}" >/dev/null 2>&1; then
+                echo "OK: ${https_base}${path}"
+                ok=1
+                break
+              fi
+              sleep 10
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::warning::${https_base}${path} did not respond after 3 attempts."
+            fi
+          done
+
+      - name: Prune old workflow runs and deployments
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs?per_page=100" \
+            --jq '.workflow_runs | sort_by(.created_at) | reverse | .[10:] | .[] | select(.status == "completed") | .id' \
+            | while read -r id; do
+                [ -n "$id" ] && gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" || true
+              done
+          gh api "repos/${{ github.repository }}/deployments?per_page=100" \
+            --jq 'sort_by(.created_at) | reverse | .[5:] | .[].id' \
+            | while read -r id; do
+                [ -n "$id" ] && gh api -X POST "repos/${{ github.repository }}/deployments/$id/statuses" -f state=inactive >/dev/null 2>&1 || true
+                [ -n "$id" ] && gh api -X DELETE "repos/${{ github.repository }}/deployments/$id" || true
+              done
