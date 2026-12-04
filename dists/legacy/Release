@@ -1,0 +1,71 @@
+Origin: ca-certificates-legacy-backports
+Label: CA Certificates Legacy Backports
+Suite: legacy
+Codename: legacy
+Date: Fri, 04 Dec 2026 23:43:54 GMT
+Architectures: all amd64 i386 armhf arm64
+Components: main
+Description: Current Ubuntu ca-certificates repackaged with control.tar.gz, data.tar.xz, and OpenSSL 1.0.x compatibility for legacy Debian/Ubuntu.
+MD5Sum:
+ a0cdc84c84bfed115566b4f43176fa39             1167 main/binary-all/Packages
+ ceef1811762453d5a6ff67f15156ff72              719 main/binary-all/Packages.gz
+ 208bd720dc09ea1ec5e8772c240c5152              804 main/binary-all/Packages.xz
+ a0a81a53405c424d802cf8e2224975f2              131 main/binary-all/Release
+ a0cdc84c84bfed115566b4f43176fa39             1167 main/binary-amd64/Packages
+ ceef1811762453d5a6ff67f15156ff72              719 main/binary-amd64/Packages.gz
+ 208bd720dc09ea1ec5e8772c240c5152              804 main/binary-amd64/Packages.xz
+ 804898eb88ed502ec25ffd229682b258              133 main/binary-amd64/Release
+ a0cdc84c84bfed115566b4f43176fa39             1167 main/binary-i386/Packages
+ ceef1811762453d5a6ff67f15156ff72              719 main/binary-i386/Packages.gz
+ 208bd720dc09ea1ec5e8772c240c5152              804 main/binary-i386/Packages.xz
+ 8f6e230942f23c274cc00ea06450789b              132 main/binary-i386/Release
+ a0cdc84c84bfed115566b4f43176fa39             1167 main/binary-armhf/Packages
+ ceef1811762453d5a6ff67f15156ff72              719 main/binary-armhf/Packages.gz
+ 208bd720dc09ea1ec5e8772c240c5152              804 main/binary-armhf/Packages.xz
+ b4df02c3834e441b23b67d5e8910bf53              133 main/binary-armhf/Release
+ a0cdc84c84bfed115566b4f43176fa39             1167 main/binary-arm64/Packages
+ ceef1811762453d5a6ff67f15156ff72              719 main/binary-arm64/Packages.gz
+ 208bd720dc09ea1ec5e8772c240c5152              804 main/binary-arm64/Packages.xz
+ 50468eb598cb7857bf64662964708bb5              133 main/binary-arm64/Release
+SHA1:
+ 2ecf6d93df9c8d09bc063afc831aff6c16c61d65             1167 main/binary-all/Packages
+ 0221e56e3b1e93edacf875d445560ba110f232cf              719 main/binary-all/Packages.gz
+ 723655b88d7ac407aa6659872f7bfc3ad60b919e              804 main/binary-all/Packages.xz
+ be691e27ec0a9d6ab66a5e3084f326b825967521              131 main/binary-all/Release
+ 2ecf6d93df9c8d09bc063afc831aff6c16c61d65             1167 main/binary-amd64/Packages
+ 0221e56e3b1e93edacf875d445560ba110f232cf              719 main/binary-amd64/Packages.gz
+ 723655b88d7ac407aa6659872f7bfc3ad60b919e              804 main/binary-amd64/Packages.xz
+ a9b3c6d41d2c4c0043bfc82abf52063d90bbdd8a              133 main/binary-amd64/Release
+ 2ecf6d93df9c8d09bc063afc831aff6c16c61d65             1167 main/binary-i386/Packages
+ 0221e56e3b1e93edacf875d445560ba110f232cf              719 main/binary-i386/Packages.gz
+ 723655b88d7ac407aa6659872f7bfc3ad60b919e              804 main/binary-i386/Packages.xz
+ 2d47bc58d4eb6c6848651feadaa1ac034afbfc19              132 main/binary-i386/Release
+ 2ecf6d93df9c8d09bc063afc831aff6c16c61d65             1167 main/binary-armhf/Packages
+ 0221e56e3b1e93edacf875d445560ba110f232cf              719 main/binary-armhf/Packages.gz
+ 723655b88d7ac407aa6659872f7bfc3ad60b919e              804 main/binary-armhf/Packages.xz
+ e22a5a7344adcf5a437fb29558d2ecbf83498fb9              133 main/binary-armhf/Release
+ 2ecf6d93df9c8d09bc063afc831aff6c16c61d65             1167 main/binary-arm64/Packages
+ 0221e56e3b1e93edacf875d445560ba110f232cf              719 main/binary-arm64/Packages.gz
+ 723655b88d7ac407aa6659872f7bfc3ad60b919e              804 main/binary-arm64/Packages.xz
+ 2a0ea6172e26405cd39b21b71e6fc31209305196              133 main/binary-arm64/Release
+SHA256:
+ f8b984e1f7b66a02c379af3c174b42b3cc6a8a8ae262eedb11c25c1fb9d48845             1167 main/binary-all/Packages
+ 29c8c91dcc653a3da1619bc29b612064a887f1bb17cdfcc1d175e9e49dd95c98              719 main/binary-all/Packages.gz
+ d1504050fcabcf17fb726d7dbd7c7b9f88d5f4b44ad7740dd1eb367f4151e4fd              804 main/binary-all/Packages.xz
+ 3f41f8ccf70a7d84eb8b5d12e6005ac94488f9996397983c330b4615a6346de5              131 main/binary-all/Release
+ f8b984e1f7b66a02c379af3c174b42b3cc6a8a8ae262eedb11c25c1fb9d48845             1167 main/binary-amd64/Packages
+ 29c8c91dcc653a3da1619bc29b612064a887f1bb17cdfcc1d175e9e49dd95c98              719 main/binary-amd64/Packages.gz
+ d1504050fcabcf17fb726d7dbd7c7b9f88d5f4b44ad7740dd1eb367f4151e4fd              804 main/binary-amd64/Packages.xz
+ 55aa450b3a9bbc6023b0a6ac131bd5afaeec4faba964ffa9e4fcb268cad37854              133 main/binary-amd64/Release
+ f8b984e1f7b66a02c379af3c174b42b3cc6a8a8ae262eedb11c25c1fb9d48845             1167 main/binary-i386/Packages
+ 29c8c91dcc653a3da1619bc29b612064a887f1bb17cdfcc1d175e9e49dd95c98              719 main/binary-i386/Packages.gz
+ d1504050fcabcf17fb726d7dbd7c7b9f88d5f4b44ad7740dd1eb367f4151e4fd              804 main/binary-i386/Packages.xz
+ 9e590c0707105af583a76670bd46ff6c6deaa877eba900905e88d2f6b39c0ac3              132 main/binary-i386/Release
+ f8b984e1f7b66a02c379af3c174b42b3cc6a8a8ae262eedb11c25c1fb9d48845             1167 main/binary-armhf/Packages
+ 29c8c91dcc653a3da1619bc29b612064a887f1bb17cdfcc1d175e9e49dd95c98              719 main/binary-armhf/Packages.gz
+ d1504050fcabcf17fb726d7dbd7c7b9f88d5f4b44ad7740dd1eb367f4151e4fd              804 main/binary-armhf/Packages.xz
+ 7bd903e6653d2f8baeba13c9fb64cd97048a8a1e44054b513fe72b42611b5bdb              133 main/binary-armhf/Release
+ f8b984e1f7b66a02c379af3c174b42b3cc6a8a8ae262eedb11c25c1fb9d48845             1167 main/binary-arm64/Packages
+ 29c8c91dcc653a3da1619bc29b612064a887f1bb17cdfcc1d175e9e49dd95c98              719 main/binary-arm64/Packages.gz
+ d1504050fcabcf17fb726d7dbd7c7b9f88d5f4b44ad7740dd1eb367f4151e4fd              804 main/binary-arm64/Packages.xz
+ 29c29b04883c38546df012636d66be9c2e81d2464f98ade9096f1c5aec0e44e5              133 main/binary-arm64/Release
