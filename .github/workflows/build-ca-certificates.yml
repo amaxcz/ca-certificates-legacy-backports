@@ -137,6 +137,9 @@ jobs:
             echo "No new ca-certificates package built; skipping gh-pages publish."
             exit 0
           fi
+          if [ -n "$has_new" ]; then
+            echo "HAS_NEW_DEB=true" >> "$GITHUB_ENV"
+          fi
 
           mkdir -p old_pages
           if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
@@ -171,6 +174,65 @@ jobs:
           git commit -m "Update APT repository ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push --force origin gh-pages
+
+      - name: Create GitHub Release
+        if: success() && env.HAS_NEW_DEB == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          deb=$(ls new_debs/ca-certificates_*.deb | head -n 1)
+          base=$(basename "$deb")
+          deb_ver=$(printf '%s\n' "$base" | sed -E 's/^ca-certificates_(.+)_all\.deb$/\1/')
+          upstream_ver="${deb_ver%%+*}"
+          ts=$(printf '%s\n' "$deb_ver" | grep -oE '[0-9]{8}\.[0-9]{4}$' || date -u +%Y%m%d.%H%M)
+          tag="v${upstream_ver}-legacy.${ts}"
+          title="CA Certificates Legacy Backports ${deb_ver}"
+          sha256=$(sha256sum "$deb" | awk '{print $1}')
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping."
+            exit 0
+          fi
+
+          changelog=$(dpkg-deb --fsys-tarfile "$deb" \
+            | tar -xO ./usr/share/doc/ca-certificates/changelog.Debian.gz 2>/dev/null \
+            | gzip -dc 2>/dev/null \
+            | awk 'NR==1{print; next} /^ca-certificates /{exit} {print}' || true)
+
+          {
+            echo "# CA Certificates Legacy Backports"
+            echo ""
+            echo "Package version: \`${deb_ver}\` for \`all\` (\`amd64\`, \`i386\`, \`armhf\`, \`arm64\`)."
+            echo ""
+            echo "Current Mozilla and Ubuntu root CA certificates repackaged from Ubuntu 26.04 LTS (\`resolute\`) into a legacy-compatible \`.deb\` (\`control.tar.gz\` + \`data.tar.xz\`, \`openssl (>= 1.0.0)\`, and \`c_rehash\` fallback in \`update-ca-certificates\`)."
+            echo ""
+            if [ -n "$changelog" ]; then
+              echo "## Changelog"
+              echo ""
+              echo '```text'
+              printf '%s\n' "$changelog"
+              echo '```'
+              echo ""
+            fi
+            echo "## Verification"
+            echo ""
+            echo "- [Build, verification, and APT publication](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+            echo "- [Project documentation](${{ github.server_url }}/${{ github.repository }}#readme)"
+            echo ""
+            echo "SHA-256 of the package: \`${sha256}\`."
+            echo ""
+            echo "## Install"
+            echo ""
+            echo '```sh'
+            echo "apt-get update"
+            echo "apt-get install 'ca-certificates=${deb_ver}'"
+            echo '```'
+          } > release_notes.md
+
+          gh release create "$tag" \
+            --title "$title" \
+            --notes-file release_notes.md \
+            "$deb"
 
       - name: Smoke-check published endpoints
         if: success()
