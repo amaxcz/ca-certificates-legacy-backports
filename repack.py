@@ -70,8 +70,8 @@ def _fetch_suite_packages(
     index_rel: str,
     sig_mode: str,
     *,
-    attempts: int = 3,
-    retry_delay: float = 5.0,
+    attempts: int = 2,
+    retry_delay: float = 10.0,
 ) -> str:
     """Fetch ``InRelease`` and ``Packages.gz``, retrying on transient mirror sync races."""
     for attempt in range(1, attempts + 1):
@@ -114,7 +114,7 @@ def find_latest_upstream(
     cfg: RepoConfig,
     sig_mode: str,
     *,
-    retry_delay: float = 5.0,
+    retry_delay: float = 10.0,
 ) -> UpstreamCandidate:
     """Query configured Ubuntu pockets and return the newest ``ca-certificates``."""
     best: Optional[UpstreamCandidate] = None
