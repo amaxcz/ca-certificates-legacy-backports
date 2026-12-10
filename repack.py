@@ -22,6 +22,7 @@ import pathlib
 import re
 import sys
 import tarfile
+import time
 from typing import Optional
 
 import deb_utils
@@ -63,15 +64,17 @@ def _suite_mirror(cfg: RepoConfig, suite: str) -> str:
     return cfg.upstream.mirror
 
 
-def find_latest_upstream(cfg: RepoConfig, sig_mode: str) -> UpstreamCandidate:
-    """Query configured Ubuntu pockets and return the newest ``ca-certificates``."""
-    best: Optional[UpstreamCandidate] = None
-    index_rel = f"{cfg.upstream.component}/binary-{cfg.upstream.arch}/Packages.gz"
-
-    for suite in cfg.upstream.suites:
-        mirror = _suite_mirror(cfg, suite)
-        suite_url = f"{mirror}/dists/{suite}"
-        LOG.info("Checking upstream suite %s (%s)", suite, suite_url)
+def _fetch_suite_packages(
+    cfg: RepoConfig,
+    suite_url: str,
+    index_rel: str,
+    sig_mode: str,
+    *,
+    attempts: int = 3,
+    retry_delay: float = 5.0,
+) -> str:
+    """Fetch ``InRelease`` and ``Packages.gz``, retrying on transient mirror sync races."""
+    for attempt in range(1, attempts + 1):
         _, release_hashes = verify_release_signature(
             suite_url,
             pathlib.Path(cfg.security.ubuntu_keyring),
@@ -83,13 +86,47 @@ def find_latest_upstream(cfg: RepoConfig, sig_mode: str) -> UpstreamCandidate:
 
         gz_bytes = download_bytes(f"{suite_url}/{index_rel}")
         actual_sha256 = sha256_bytes(gz_bytes)
-        if actual_sha256 != expected_sha256:
-            raise RepackError(
-                f"SHA-256 mismatch for {suite_url}/{index_rel}: "
-                f"expected {expected_sha256}, got {actual_sha256}"
-            )
+        if actual_sha256 == expected_sha256:
+            return gzip.decompress(gz_bytes).decode("utf-8", errors="replace")
 
-        packages_text = gzip.decompress(gz_bytes).decode("utf-8", errors="replace")
+        if attempt < attempts:
+            LOG.warning(
+                "Mirror sync race for %s/%s (expected %s, got %s); retrying in %.0fs (%d/%d)...",
+                suite_url,
+                index_rel,
+                expected_sha256[:12],
+                actual_sha256[:12],
+                retry_delay,
+                attempt,
+                attempts,
+            )
+            time.sleep(retry_delay)
+            continue
+
+        raise RepackError(
+            f"SHA-256 mismatch for {suite_url}/{index_rel}: "
+            f"expected {expected_sha256}, got {actual_sha256}"
+        )
+    raise RepackError(f"Failed to fetch {suite_url}/{index_rel}")
+
+
+def find_latest_upstream(
+    cfg: RepoConfig,
+    sig_mode: str,
+    *,
+    retry_delay: float = 5.0,
+) -> UpstreamCandidate:
+    """Query configured Ubuntu pockets and return the newest ``ca-certificates``."""
+    best: Optional[UpstreamCandidate] = None
+    index_rel = f"{cfg.upstream.component}/binary-{cfg.upstream.arch}/Packages.gz"
+
+    for suite in cfg.upstream.suites:
+        mirror = _suite_mirror(cfg, suite)
+        suite_url = f"{mirror}/dists/{suite}"
+        LOG.info("Checking upstream suite %s (%s)", suite, suite_url)
+        packages_text = _fetch_suite_packages(
+            cfg, suite_url, index_rel, sig_mode, retry_delay=retry_delay
+        )
         for stanza in parse_packages_index(packages_text):
             if stanza.get("Package") != cfg.upstream.package:
                 continue

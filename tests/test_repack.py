@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 import apt_repo
 import deb_utils
@@ -241,6 +242,28 @@ class TestDebUtilsAndRepack(unittest.TestCase):
                 check=True,
             )
             self.assertIn(deb_utils.__version__, proc.stdout)
+
+    def test_find_latest_upstream_retries_on_mirror_race(self) -> None:
+        cfg = deb_utils.load_config(pathlib.Path("config.toml"))
+        stale_gz = gzip.compress(b"Package: ca-certificates\nVersion: 20240101\n")
+        fresh_gz = gzip.compress(
+            b"Package: ca-certificates\nVersion: 20261130ubuntu0.26.04.1\n"
+            b"Filename: pool/main/c/ca-certificates/ca-certificates_all.deb\n"
+            b"SHA256: " + b"a" * 64 + b"\nSize: 1234\n"
+        )
+        fresh_hash = deb_utils.sha256_bytes(fresh_gz)
+        index_rel = "main/binary-amd64/Packages.gz"
+
+        # 1st attempt returns stale Packages.gz (mismatch), 2nd attempt succeeds.
+        with mock.patch(
+            "repack.verify_release_signature",
+            return_value=("", {index_rel: (fresh_hash, len(fresh_gz))}),
+        ), mock.patch(
+            "repack.download_bytes",
+            side_effect=[stale_gz, fresh_gz, fresh_gz, fresh_gz],
+        ):
+            cand = repack.find_latest_upstream(cfg, "off", retry_delay=0.0)
+            self.assertEqual(cand.version, "20261130ubuntu0.26.04.1")
 
 
 if __name__ == "__main__":
