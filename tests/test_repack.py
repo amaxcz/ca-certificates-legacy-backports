@@ -214,8 +214,8 @@ class TestDebUtilsAndRepack(unittest.TestCase):
             self.assertIn("Trust your elders. Just not their root CAs.", index_html)
             self.assertIn("dont-stop-me-now-archive-keyring.gpg", index_html)
             self.assertIn("More projects:", index_html)
-            self.assertIn("Option 1 — Plain HTTP", index_html)
-            self.assertIn("Option 2 — HTTPS", index_html)
+            self.assertIn("Option 1 — HTTPS", index_html)
+            self.assertIn("Option 2 — Plain HTTP", index_html)
             self.assertIn('property="og:title"', index_html)
 
             amd64_pkg_gz = out_dir / "dists" / "legacy" / "main" / "binary-amd64" / "Packages.gz"

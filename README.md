@@ -21,43 +21,49 @@ Legacy Debian (`7–11`), Ubuntu (`12.04–20.04`), and Linux Mint systems ship 
 
 Signed with an **RSA-4096** GPG key (compatible with `gpgv 1.4` on Debian 7).
 
-### Option 1 — Plain HTTP (Debian 7, Ubuntu 12.04, outdated CA stores)
-
-Works out of the box even when your system's current CA bundle or legacy GnuTLS cannot verify modern HTTPS endpoints yet. Package authenticity is verified by the RSA-4096 GPG signature and pinned SHA-256 key checksum:
-
-```bash
-TEMP_KEYRING=$(mktemp) && \
-wget -qO "$TEMP_KEYRING" \
-  http://ca-certificates-legacy-backports.dont-stop-me-now.com/key.gpg \
-  && echo "f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02  $TEMP_KEYRING" \
-    | sha256sum -c - \
-  && install -m 0644 "$TEMP_KEYRING" \
-    /etc/apt/trusted.gpg.d/dont-stop-me-now-archive-keyring.gpg \
-  && echo "deb http://ca-certificates-legacy-backports.dont-stop-me-now.com legacy main" \
-    > /etc/apt/sources.list.d/ca-certificates-legacy-backports.list \
-  && apt-get update \
-  && apt-get install ca-certificates; \
-rm -f "$TEMP_KEYRING"
-```
-
-### Option 2 — HTTPS with `signed-by` (Debian 9+, Ubuntu 16.04+)
+### Option 1 — HTTPS with `signed-by` (Debian 9+, Ubuntu 16.04+)
 
 For systems that already have working TLS 1.2+ and `signed-by=` support:
 
 ```bash
-TEMP_KEYRING=$(mktemp) && \
-curl -fsSL -o "$TEMP_KEYRING" \
-  https://ca-certificates-legacy-backports.dont-stop-me-now.com/key.gpg \
-  && echo "f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02  $TEMP_KEYRING" \
-    | sha256sum -c - \
-  && install -d -m 0755 /etc/apt/keyrings \
-  && install -m 0644 "$TEMP_KEYRING" \
-    /etc/apt/keyrings/dont-stop-me-now-archive-keyring.gpg \
-  && echo "deb [signed-by=/etc/apt/keyrings/dont-stop-me-now-archive-keyring.gpg] https://ca-certificates-legacy-backports.dont-stop-me-now.com legacy main" \
-    > /etc/apt/sources.list.d/ca-certificates-legacy-backports.list \
-  && apt-get update \
-  && apt-get install ca-certificates; \
-rm -f "$TEMP_KEYRING"
+(
+  KEY_SHA256="f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02"
+  KEY_PATH="/etc/apt/keyrings/dont-stop-me-now-archive-keyring.gpg"
+  [ -r "$KEY_PATH" ] && echo "$KEY_SHA256  $KEY_PATH" | sha256sum -c - >/dev/null 2>&1 || {
+    TEMP_KEYRING=$(mktemp) && \
+    curl -fsSL -o "$TEMP_KEYRING" https://ca-certificates-legacy-backports.dont-stop-me-now.com/key.gpg && \
+    echo "$KEY_SHA256  $TEMP_KEYRING" | sha256sum -c - && \
+    install -d -m 0755 /etc/apt/keyrings && \
+    install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"
+    rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]
+  }
+) && \
+echo "deb [signed-by=/etc/apt/keyrings/dont-stop-me-now-archive-keyring.gpg] https://ca-certificates-legacy-backports.dont-stop-me-now.com legacy main" \
+  > /etc/apt/sources.list.d/ca-certificates-legacy-backports.list && \
+apt-get update && \
+apt-get install ca-certificates
+```
+
+### Option 2 — Plain HTTP (Debian 7, Ubuntu 12.04, outdated CA stores)
+
+Works out of the box even when your system's current CA bundle or legacy GnuTLS cannot verify modern HTTPS endpoints yet. Package authenticity is verified by the RSA-4096 GPG signature and pinned SHA-256 key checksum:
+
+```bash
+(
+  KEY_SHA256="f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02"
+  KEY_PATH="/etc/apt/trusted.gpg.d/dont-stop-me-now-archive-keyring.gpg"
+  [ -r "$KEY_PATH" ] && echo "$KEY_SHA256  $KEY_PATH" | sha256sum -c - >/dev/null 2>&1 || {
+    TEMP_KEYRING=$(mktemp) && \
+    wget -qO "$TEMP_KEYRING" http://ca-certificates-legacy-backports.dont-stop-me-now.com/key.gpg && \
+    echo "$KEY_SHA256  $TEMP_KEYRING" | sha256sum -c - && \
+    install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"
+    rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]
+  }
+) && \
+echo "deb http://ca-certificates-legacy-backports.dont-stop-me-now.com legacy main" \
+  > /etc/apt/sources.list.d/ca-certificates-legacy-backports.list && \
+apt-get update && \
+apt-get install ca-certificates
 ```
 
 Key verification checksums (pinned here over GitHub HTTPS):

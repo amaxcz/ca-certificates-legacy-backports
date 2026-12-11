@@ -272,44 +272,70 @@ def _render_index_html(
     key_fp = key_meta.get("fingerprint", "")
 
     keyring_name = "dont-stop-me-now-archive-keyring.gpg"
-    key_check_http = (
-        f'  && echo "{key_gpg_sha}  $TEMP_KEYRING" \\\n'
-        f"    | sha256sum -c - \\\n"
-        if key_gpg_sha
-        else ""
-    )
-    http_cmd = (
-        "TEMP_KEYRING=$(mktemp) && \\\n"
-        f'wget -qO "$TEMP_KEYRING" \\\n'
-        f"  {http_url}/key.gpg \\\n"
-        f'{key_check_http}  && install -m 0644 "$TEMP_KEYRING" \\\n'
-        f"    /etc/apt/trusted.gpg.d/{keyring_name} \\\n"
-        f'  && echo "deb {http_url} {apt.suite} {apt.component}" \\\n'
-        f"    > /etc/apt/sources.list.d/{apt.origin}.list \\\n"
-        "  && apt-get update \\\n"
-        "  && apt-get install ca-certificates; \\\n"
-        'rm -f "$TEMP_KEYRING"'
-    )
-
-    key_check_https = (
-        f'  && echo "{key_gpg_sha}  $TEMP_KEYRING" \\\n'
-        f"    | sha256sum -c - \\\n"
-        if key_gpg_sha
-        else ""
-    )
-    https_cmd = (
-        "TEMP_KEYRING=$(mktemp) && \\\n"
-        f'curl -fsSL -o "$TEMP_KEYRING" \\\n'
-        f"  {https_url}/key.gpg \\\n"
-        f"{key_check_https}  && install -d -m 0755 /etc/apt/keyrings \\\n"
-        f'  && install -m 0644 "$TEMP_KEYRING" \\\n'
-        f"    /etc/apt/keyrings/{keyring_name} \\\n"
-        f'  && echo "deb [signed-by=/etc/apt/keyrings/{keyring_name}] {https_url} {apt.suite} {apt.component}" \\\n'
-        f"    > /etc/apt/sources.list.d/{apt.origin}.list \\\n"
-        "  && apt-get update \\\n"
-        "  && apt-get install ca-certificates; \\\n"
-        'rm -f "$TEMP_KEYRING"'
-    )
+    if key_gpg_sha:
+        https_cmd = (
+            "(\n"
+            f'  KEY_SHA256="{key_gpg_sha}"\n'
+            f'  KEY_PATH="/etc/apt/keyrings/{keyring_name}"\n'
+            '  [ -r "$KEY_PATH" ] && echo "$KEY_SHA256  $KEY_PATH" | sha256sum -c - >/dev/null 2>&1 || {\n'
+            "    TEMP_KEYRING=$(mktemp) && \\\n"
+            f'    curl -fsSL -o "$TEMP_KEYRING" {https_url}/key.gpg && \\\n'
+            '    echo "$KEY_SHA256  $TEMP_KEYRING" | sha256sum -c - && \\\n'
+            "    install -d -m 0755 /etc/apt/keyrings && \\\n"
+            '    install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"\n'
+            '    rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]\n'
+            "  }\n"
+            ") && \\\n"
+            f'echo "deb [signed-by=/etc/apt/keyrings/{keyring_name}] {https_url} {apt.suite} {apt.component}" \\\n'
+            f"  > /etc/apt/sources.list.d/{apt.origin}.list && \\\n"
+            "apt-get update && \\\n"
+            "apt-get install ca-certificates"
+        )
+        http_cmd = (
+            "(\n"
+            f'  KEY_SHA256="{key_gpg_sha}"\n'
+            f'  KEY_PATH="/etc/apt/trusted.gpg.d/{keyring_name}"\n'
+            '  [ -r "$KEY_PATH" ] && echo "$KEY_SHA256  $KEY_PATH" | sha256sum -c - >/dev/null 2>&1 || {\n'
+            "    TEMP_KEYRING=$(mktemp) && \\\n"
+            f'    wget -qO "$TEMP_KEYRING" {http_url}/key.gpg && \\\n'
+            '    echo "$KEY_SHA256  $TEMP_KEYRING" | sha256sum -c - && \\\n'
+            '    install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"\n'
+            '    rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]\n'
+            "  }\n"
+            ") && \\\n"
+            f'echo "deb {http_url} {apt.suite} {apt.component}" \\\n'
+            f"  > /etc/apt/sources.list.d/{apt.origin}.list && \\\n"
+            "apt-get update && \\\n"
+            "apt-get install ca-certificates"
+        )
+    else:
+        https_cmd = (
+            "(\n"
+            f'  KEY_PATH="/etc/apt/keyrings/{keyring_name}"\n'
+            "  TEMP_KEYRING=$(mktemp) && \\\n"
+            f'  curl -fsSL -o "$TEMP_KEYRING" {https_url}/key.gpg && \\\n'
+            "  install -d -m 0755 /etc/apt/keyrings && \\\n"
+            '  install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"\n'
+            '  rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]\n'
+            ") && \\\n"
+            f'echo "deb [signed-by=/etc/apt/keyrings/{keyring_name}] {https_url} {apt.suite} {apt.component}" \\\n'
+            f"  > /etc/apt/sources.list.d/{apt.origin}.list && \\\n"
+            "apt-get update && \\\n"
+            "apt-get install ca-certificates"
+        )
+        http_cmd = (
+            "(\n"
+            f'  KEY_PATH="/etc/apt/trusted.gpg.d/{keyring_name}"\n'
+            "  TEMP_KEYRING=$(mktemp) && \\\n"
+            f'  wget -qO "$TEMP_KEYRING" {http_url}/key.gpg && \\\n'
+            '  install -m 0644 "$TEMP_KEYRING" "$KEY_PATH"\n'
+            '  rc=$?; rm -f "$TEMP_KEYRING"; [ "$rc" -eq 0 ]\n'
+            ") && \\\n"
+            f'echo "deb {http_url} {apt.suite} {apt.component}" \\\n'
+            f"  > /etc/apt/sources.list.d/{apt.origin}.list && \\\n"
+            "apt-get update && \\\n"
+            "apt-get install ca-certificates"
+        )
 
     key_meta_lines = []
     if key_fp:
@@ -476,14 +502,14 @@ def _render_index_html(
         "<tr><td>11 Bullseye</td><td>20.04 Focal</td><td>OpenSSL 1.1.1, glibc 2.31</td></tr>\n"
         "</tbody></table></div>\n"
         '<h2 id="apt-config">APT Configuration</h2>\n'
-        "<h3>Option 1 — Plain HTTP (Debian 7, Ubuntu 12.04, outdated CA stores)</h3>\n"
+        "<h3>Option 1 — HTTPS with <code>signed-by</code> (Debian 9+, Ubuntu 16.04+)</h3>\n"
+        "<p>Use HTTPS with scoped keyring verification on systems that already support TLS 1.2+ and <code>signed-by=</code>:</p>\n"
+        f"<pre>{html.escape(https_cmd)}</pre>\n"
+        "<h3>Option 2 — Plain HTTP (Debian 7, Ubuntu 12.04, outdated CA stores)</h3>\n"
         "<p>Use plain HTTP when your system's current CA bundle or legacy GnuTLS cannot verify modern HTTPS endpoints yet. "
         "Package authenticity is still verified by the RSA-4096 GPG signature and pinned SHA-256 key checksum "
         f'(verify the checksum independently against <a href="{homepage}#quick-start">GitHub over HTTPS</a> if downloading the key over HTTP).</p>\n'
         f"<pre>{html.escape(http_cmd)}</pre>\n"
-        "<h3>Option 2 — HTTPS with <code>signed-by</code> (Debian 9+, Ubuntu 16.04+)</h3>\n"
-        "<p>Use HTTPS with scoped keyring verification on systems that already support TLS 1.2+ and <code>signed-by=</code>:</p>\n"
-        f"<pre>{html.escape(https_cmd)}</pre>\n"
         f"{key_links_html}"
         '<h2 id="packages">Published Packages</h2>\n'
         f"<p>Repository updated: <code>{now_utc_str}</code> ({len(packages)} package)</p>\n"
