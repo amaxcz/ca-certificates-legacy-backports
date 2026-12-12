@@ -206,7 +206,7 @@ class TestDebUtilsAndRepack(unittest.TestCase):
             self.assertTrue((out_dir / "llms.txt").is_file())
             self.assertTrue((out_dir / "robots.txt").is_file())
             robots_text = (out_dir / "robots.txt").read_text(encoding="utf-8")
-            self.assertIn("Content-Signal: ai-train=no, search=yes, ai-input=yes", robots_text)
+            self.assertIn("Content-Signal: ai-train=yes, search=yes, ai-input=yes", robots_text)
             self.assertTrue((out_dir / "sitemap.xml").is_file())
             self.assertTrue((out_dir / "releases.json").is_file())
 
