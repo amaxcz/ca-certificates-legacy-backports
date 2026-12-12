@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-12T02:23:01Z",
+  "generator": {
+    "apt_repo": "2026.12.02.1314",
+    "deb_utils": "2026.12.02.1314"
+  },
+  "openpgp_fingerprint": "8DDAA69FDE6C2B8A76D1EEBC6C9703C987E8BE47",
+  "key_gpg_sha256": "f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02",
+  "key_asc_sha256": "d7f3f0da42ddedc9c8b162523a2f893e838877f5a7d138b191c867c39dee47a5",
+  "suite": "legacy",
+  "component": "main",
+  "packages": [
+    {
+      "package": "ca-certificates",
+      "version": "20261130ubuntu0.26.04.1+amaxcz.20261212.0222",
+      "architecture": "all",
+      "filename": "pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.26.04.1+amaxcz.20261212.0222_all.deb",
+      "size": 131230,
+      "sha256": "c8bd1c58b443b257a1f83d72e94982d843fc0c7dd172c877705694aa5065bd06"
+    }
+  ]
+}

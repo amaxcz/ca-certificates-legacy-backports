@@ -1,0 +1,26 @@
+Package: ca-certificates
+Version: 20261130ubuntu0.26.04.1+amaxcz.20261212.0222
+Architecture: all
+Maintainer: amaxcz <amaxcz@users.noreply.github.com>
+Installed-Size: 315
+Depends: openssl (>= 1.0.0), debconf (>= 0.5) | debconf-2.0
+Breaks: ca-certificates-java (<< 20210218)
+Enhances: openssl
+Section: misc
+Priority: optional
+Description: Common CA certificates
+ Contains the certificate authorities shipped with Mozilla's browser to allow
+ SSL-based applications to check for the authenticity of SSL connections.
+ .
+ Please note that Debian can neither confirm nor deny whether the
+ certificate authorities whose certificates are included in this package
+ have in any way been audited for trustworthiness or RFC 3647 compliance.
+ Full responsibility to assess them belongs to the local system
+ administrator.
+Multi-Arch: foreign
+Original-Maintainer: Julien Cristau <jcristau@debian.org>
+Filename: pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.26.04.1+amaxcz.20261212.0222_all.deb
+Size: 131230
+MD5sum: a9dc4fa98a3eb5448ee675fa7c22b305
+SHA1: eb7f08fb08463aed701e6990f608962ba7de5cb0
+SHA256: c8bd1c58b443b257a1f83d72e94982d843fc0c7dd172c877705694aa5065bd06

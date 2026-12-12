@@ -1,0 +1,5 @@
+Origin: ca-certificates-legacy-backports
+Label: CA Certificates Legacy Backports
+Archive: legacy
+Component: main
+Architecture: all

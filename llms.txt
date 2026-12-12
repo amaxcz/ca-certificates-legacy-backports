@@ -1,0 +1,21 @@
+# CA Certificates Legacy Backports
+
+> Trust your elders. Just not their root CAs.
+> Current Mozilla & Ubuntu root CA certificates (ca-certificates) repackaged for legacy Debian (7-11),
+> Ubuntu (12.04-20.04), and Linux Mint — without upgrading OpenSSL, glibc, or the underlying OS.
+
+## Key Facts
+- Package: ca-certificates (Architecture: all; indexed for all, amd64, i386, armhf, arm64).
+- Upstream source: Ubuntu 26.04 LTS (resolute / resolute-updates / resolute-security).
+- Format: control.tar.gz + data.tar.xz (dpkg >= 1.16), openssl (>= 1.0.0), c_rehash fallback.
+- Plain HTTP endpoint: http://ca-certificates-legacy-backports.dont-stop-me-now.com/
+- HTTPS endpoint: https://ca-certificates-legacy-backports.dont-stop-me-now.com/
+- Source code & documentation: https://github.com/amaxcz/ca-certificates-legacy-backports
+- Machine-readable release manifest: https://ca-certificates-legacy-backports.dont-stop-me-now.com/releases.json
+- OpenPGP RSA-4096 fingerprint: 8DDAA69FDE6C2B8A76D1EEBC6C9703C987E8BE47
+- key.gpg SHA-256: f48f48984ec7baafb4ca0156c9fe9f9b800e7ede809ec72acb6d19d3e33ebd02
+- key.asc SHA-256: d7f3f0da42ddedc9c8b162523a2f893e838877f5a7d138b191c867c39dee47a5
+- Last repository build: 2026-12-12T02:23:01Z
+
+## Published Packages
+- ca-certificates (20261130ubuntu0.26.04.1+amaxcz.20261212.0222, all, 131230 bytes): https://ca-certificates-legacy-backports.dont-stop-me-now.com/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.26.04.1+amaxcz.20261212.0222_all.deb | sha256=c8bd1c58b443b257a1f83d72e94982d843fc0c7dd172c877705694aa5065bd06
